@@ -208,6 +208,50 @@ export function diaryPage(state, day, create = true) {
 /** 日記のある日（新しい順） */
 export const diaryDays = (state) => Object.keys(state.legacy.diary.pages).sort().reverse();
 
+/* ---------- 日記のカレンダー（前の日の頁を日付で探す。40HzP の依頼。2026-11-30） ---------- */
+
+/** 月（'YYYY-MM'）を n か月ずらす */
+export function shiftMonth(month, n) {
+  const [y, m] = month.split('-').map(Number);
+  const i = y * 12 + (m - 1) + n;
+  return `${Math.floor(i / 12)}-${pad2((i % 12) + 1)}`;
+}
+
+/** 日記のある月（新しい順）と、その月の頁の数。{ month: 'YYYY-MM', title: '2026年11月', count } */
+export function diaryMonths(state) {
+  const count = {};
+  for (const day of diaryDays(state)) count[day.slice(0, 7)] = (count[day.slice(0, 7)] || 0) + 1;
+  return Object.keys(count).sort().reverse().map((month) => ({ month, title: monthTitle(month), count: count[month] }));
+}
+
+const monthTitle = (month) => { const [y, m] = month.split('-').map(Number); return `${y}年${m}月`; };
+
+/**
+ * カレンダーの1か月（日曜はじまり）。weeks は週ごとの7つ（月の外は null）。
+ * 1日ずつ { day, date（日にち）, has（頁がある）, written（今日のことを書いた）, today, future }。
+ * prev・next は前と次の月（日記のいちばん古い月より前と、今日の月より先へは行かない。行けなければ null）
+ */
+export function diaryMonth(state, month, today) {
+  const pages = state.legacy.diary.pages;
+  const [y, m] = month.split('-').map(Number);
+  const length = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells = Array(weekday(`${month}-01`)).fill(null);
+  let count = 0;
+  for (let d = 1; d <= length; d++) {
+    const day = `${month}-${pad2(d)}`;
+    const page = pages[day];
+    if (page) count++;
+    cells.push({ day, date: d, has: !!page, written: !!(page && page.text), today: day === today, future: day > today });
+  }
+  while (cells.length % 7) cells.push(null);
+  const weeks = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  const months = diaryMonths(state);
+  const oldest = months.length ? months[months.length - 1].month : today.slice(0, 7);
+  const prev = shiftMonth(month, -1), next = shiftMonth(month, 1);
+  return { month, title: monthTitle(month), count, weeks, prev: prev >= oldest ? prev : null, next: next <= today.slice(0, 7) ? next : null };
+}
+
 /**
  * 遊びに来た（起動したとき・画面に戻ってきたとき・日付が変わったとき）。しばらく（SESSION_GAP_MS）離れていたら、別の回として数える。
  * その日初めてなら fresh（頁を作った）

@@ -700,7 +700,29 @@ button.danger { background: #c4313b; border-color: #6e1f2e; color: #fbfaf4; }
 .diary-lastyear b { font-size: 13px; color: var(--muted); }
 .diary-lastyear .diary-lines { margin: 4px 0 0; }
 .diary-written { margin: 4px 0 0; font-size: 15px; white-space: pre-wrap; }
-.diary-past { margin: 0 0 12px; }
+/* 前の日の日記を探すカレンダー（自宅・月面の書庫）：日記のある日だけ押せる。印は「・」（日記がある日）と「✎」（今日のことを書いた日）で、
+   色だけに頼らない。今日は太い枠、選んだ日は山吹の地に太い枠 */
+.diary-cal { background: var(--panel); border: 1px solid var(--line); padding: 8px; margin: 0 0 10px; }
+.diary-cal-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.diary-cal-head select { flex: 1; min-width: 0; font-size: 15px; }
+.diary-cal-nav { flex: none; min-width: 44px; padding: 0 8px; font-size: 20px; }
+.diary-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.diary-cal-week { text-align: center; font-size: 12px; color: var(--muted); padding: 2px 0; }
+.diary-cal-week.sun { color: var(--bad); }
+.diary-cal-week.sat { color: var(--info); }
+.diary-cal-day { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  min-height: 44px; padding: 2px 0; border: 1px solid transparent; background: none; font-size: 15px; line-height: 1.1; }
+.diary-cal-day .mark { font-size: 12px; min-height: 13px; color: var(--accent); }
+.diary-cal-day.has { background: var(--bg); border-color: var(--line); }
+.diary-cal-day:disabled { opacity: 1; color: var(--muted); }
+.diary-cal-day.future { opacity: .45; }
+.diary-cal-day.today { border: 3px double var(--accent); }
+.diary-cal-day.picked { background: var(--accent-bg); border: 2px solid var(--text); color: #1a1626; }
+.diary-cal-day.picked .mark { color: #1a1626; }
+.diary-cal-day.blank { min-height: 0; }
+.diary-cal-legend { font-size: 12px; margin-top: 6px; }
+.diary-page.picked { border: 2px solid var(--accent-bg); }
+.diary-close { margin-left: auto; min-height: 32px; padding: 0 10px; font-size: 13px; }
 .diary-fold { margin: 0 0 6px; }
 .diary-fold summary { cursor: pointer; padding: 6px 2px; font-size: 15px; }
 .diary-fold summary small { color: var(--muted); font-size: 12px; }

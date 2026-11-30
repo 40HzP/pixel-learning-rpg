@@ -6,7 +6,7 @@ import {
   gameDay, jstHour, addDays, daysBetween, dayTitle, koOf, occasion, moonPhase, weatherOf, weatherHere,
   todayRoadsideOf, todayRoadsideFor, markTodayRoadside, roadsideQuestions, moveToFloor,
   diaryPage, diaryDays, diaryVisit, diaryTick, diaryRecord, setDiaryText, diaryView, todayNotice, DIARY_TEXT_MAX,
-  sceneryOf, outdoors, passerbyOf, diaryText, diaryBackup, diaryRestore, raiseZukan,
+  sceneryOf, outdoors, passerbyOf, diaryText, diaryBackup, diaryRestore, raiseZukan, shiftMonth, diaryMonths, diaryMonth,
 } from '../js/sim.js';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -283,4 +283,37 @@ test('日記の書き出し：読む用のテキストと、引き継ぎ用（�
   assert.equal(diaryPage(b, '2026-11-26').text, 'こちらの今日'); // 消さない
   assert.equal(diaryRestore(b, 'こわれた').ok, false);
   assert.equal(diaryRestore(b, JSON.stringify({ kind: 'other', pages: {} })).ok, false);
+});
+
+test('日記のカレンダー：月ごとの日曜はじまりの表に、日記のある日・書いた日・今日を付け、前後の月は日記のある範囲だけ', () => {
+  assert.equal(shiftMonth('2026-11', 1), '2026-12');
+  assert.equal(shiftMonth('2026-12', 1), '2027-01', '年をまたぐ');
+  assert.equal(shiftMonth('2026-01', -1), '2025-12');
+  const s = newGame(0);
+  for (const day of ['2025-11-30', '2026-10-31', '2026-11-01', '2026-11-03', '2026-11-30']) diaryPage(s, day);
+  setDiaryText(s, '2026-11-03', '文化の日に散歩した');
+  assert.deepEqual(diaryMonths(s), [
+    { month: '2026-11', title: '2026年11月', count: 3 },
+    { month: '2026-10', title: '2026年10月', count: 1 },
+    { month: '2025-11', title: '2025年11月', count: 1 }]);
+  const cal = diaryMonth(s, '2026-11', '2026-11-30');
+  assert.equal(cal.title, '2026年11月');
+  assert.equal(cal.count, 3);
+  const cells = cal.weeks.flat();
+  assert.ok(cal.weeks.every((w) => w.length === 7), '週は7日ずつ');
+  assert.equal(cells.findIndex((c) => c && c.date === 1), 0, '2026年11月1日は日曜');
+  assert.equal(cells.filter(Boolean).length, 30);
+  const at = (d) => cells.find((c) => c && c.date === d);
+  assert.deepEqual([at(1).has, at(2).has, at(3).has, at(3).written, at(1).written], [true, false, true, true, false]);
+  assert.deepEqual([at(30).today, at(30).future, at(29).today], [true, false, false]);
+  assert.deepEqual([cal.prev, cal.next], ['2026-10', null], '今日の月より先へは行かない');
+  // 日記の無い月も、日記のいちばん古い月から今日の月までは行ける。古い月より前へは行かない
+  assert.deepEqual([diaryMonth(s, '2026-01', '2026-11-30').prev, diaryMonth(s, '2025-11', '2026-11-30').prev], ['2025-12', null]);
+  const dec = diaryMonth(s, '2026-12', '2026-12-05');
+  assert.equal(cells.length % 7, 0);
+  assert.ok(dec.weeks.flat().filter(Boolean).every((c) => c.future === c.day > '2026-12-05'), '今日より先は future');
+  assert.equal(dec.weeks.flat().findIndex((c) => c && c.date === 1), 2, '2026年12月1日は火曜');
+  // 日記が1日も無いとき（今日の頁も無い）：今日の月だけで、前後へは行かない
+  const none = diaryMonth(newGame(0), '2026-11', '2026-11-30');
+  assert.deepEqual([none.count, none.prev, none.next], [0, null, null]);
 });
