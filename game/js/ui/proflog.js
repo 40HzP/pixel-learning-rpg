@@ -1,5 +1,5 @@
 // 熟練の記録（設計ページ「誕生日の熟練判定と階層の移動」）。熟練が変わるたびに sim.js の logProficiency が knowledge.profLog に残す。
-// 見る場所：勉強画面の熟練の欄の「熟練の記録」、街の図書館・月面の書庫。誕生日に変わったときの知らせ（main.js）も同じ書き方
+// 見る場所：勉強画面の熟練の欄の「熟練の記録」、街の自宅・月面の書庫。誕生日に変わったときの知らせ（main.js）も同じ書き方
 import { el } from './dom.js';
 import { PROF_LOG_MAX } from '../sim.js';
 import { VISION_LABELS } from '../colorsim.js';
@@ -23,7 +23,7 @@ export function profLogList(app, genre = null) {
     el('span', { class: 'how' }, profChangeText(c)))));
 }
 
-/** 熟練の記録の説明（図書館・勉強画面で同じもの） */
+/** 熟練の記録の説明（自宅・勉強画面で同じもの） */
 export function profLogNote(app) {
   const b = app.ctx.balance.birthday;
   return `誕生日（1歳年を取るたび）に熟練を判定する：その1年に勉強したジャンルは${Math.round(b.upChance * 100)}%で+1。`

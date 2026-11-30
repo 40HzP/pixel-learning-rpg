@@ -757,7 +757,7 @@ function renderCompose(app) {
   );
 }
 
-/** 熟練の記録（テストのジャンルを選ぶ画面の「熟練の記録」。街の図書館・月面の書庫と同じ中身）。もどるとテストのジャンルを選ぶ画面へ */
+/** 熟練の記録（テストのジャンルを選ぶ画面の「熟練の記録」。街の自宅・月面の書庫と同じ中身）。もどるとテストのジャンルを選ぶ画面へ */
 function renderProfLog(app) {
   const goBack = () => { view.phase = view.profBack || 'menu'; renderBody(app); scrollTop(); };
   refs.body.replaceChildren(

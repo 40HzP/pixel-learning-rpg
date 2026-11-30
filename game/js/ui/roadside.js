@@ -1,7 +1,7 @@
 // 道端のもの（設計ページ「散歩の要素」の③）：階層を歩き切って次の階層に進むと、ときどき（balance.walk.roadsideChance）
 // その世界の道端に物が出て、上に「？」が出る（描くのは render.js）。冒険の絵をタップすると、その物にまつわる1問を
 // 前世の記憶をたどると同じ白い紙で出す（ゲームは止めない。主人公は後ろで戦い続ける。攻略を遅らせないため）。
-// 正解すると散歩帳に載る（図書館・月面の書庫で見る）。間違えても罰は無く、載らないだけ。
+// 正解すると散歩帳に載る（自宅・月面の書庫で見る）。間違えても罰は無く、載らないだけ。
 // タップしなければ walk.roadsideShowSec 秒で主人公は通り過ぎ、物は消える（取り逃しても損はなく、同じ物はまた道端に出る）
 import { pickRoadside, walkerNotice } from '../sim.js';
 import { beginRoadside, answerRoadside } from '../quiz.js';
@@ -121,7 +121,7 @@ function draw(app) {
       : `${r.timeout ? '時間切れ' : 'ちがう'}。正解は「${q.answer}」（散歩帳には載らなかった。また道端で会える）`;
     parts.push(el('p', { class: 'fc-result ' + (r.correct ? 'good' : 'bad') }, text));
     if (q.explanation) parts.push(el('p', { class: 'fc-explain' }, q.explanation));
-    parts.push(el('small', { class: 'fc-note' }, `散歩帳は街の図書館で見られる　（タップで閉じる）`));
+    parts.push(el('small', { class: 'fc-note' }, `散歩帳は街の自宅で見られる　（タップで閉じる）`));
   }
   box.replaceChildren(...parts);
 }

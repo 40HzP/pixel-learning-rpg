@@ -1,4 +1,4 @@
-// 図書館（月面は月面の書庫も同じ画面）。2026-11-09 に ui/facility.js から分けた
+// 自宅（2026-11-30 までの名前は図書館。月面は月面の書庫も同じ画面）。2026-11-09 に ui/facility.js から分けた
 import { walkBookPages } from '../../sim.js';
 import { spriteCanvas } from '../../sprites.js';
 import { el } from '../dom.js';
@@ -6,7 +6,7 @@ import { profLogList, profLogNote } from '../proflog.js';
 import { note } from './common.js';
 
 /**
- * 図書館（寝床の跡。月面は月面の書庫）：熟練の記録（誕生日の判定・勉強で上がった分・学際分野の休眠と復活。ui/proflog.js）と散歩帳。
+ * 自宅（寝床の跡。前の名前は図書館。施設の id は library のまま。月面は月面の書庫）：熟練の記録（誕生日の判定・勉強で上がった分・学際分野の休眠と復活。ui/proflog.js）と散歩帳。
  * 設計ページの「放置で眺める暗記資料」はまだ無い（準備中）
  */
 export function libraryPanel(app) {
