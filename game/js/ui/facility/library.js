@@ -9,7 +9,7 @@ import { note, update } from './common.js';
 const SAVE_WAIT_MS = 800; // 自由入力を書き終えてから残すまで
 let saveTimer = null;
 let calMonth = null;      // カレンダーで見ている月（'YYYY-MM'。null なら選んだ日か今日の月）
-let picked = null;        // カレンダーで選んだ前の日（その日の頁をカレンダーの下に開く）
+let picked = null;        // カレンダーで選んだ前の日（その日の頁をカレンダーの下に開く。null なら今日の頁）
 let hideOwn = false;      // 見せる用：自分で書いた「今日のこと」を隠す（スクショを人に見せるとき）
 const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -42,13 +42,11 @@ export function libraryKey(app) {
 /* ---------- 日記（設計ページ「毎日変わるものと日記」。sim/diary.js） ---------- */
 
 /**
- * 散歩帳の日記：今日の頁（自動の行＋今日のこと）と、去年の今日、前の日の頁を探すカレンダー。
+ * 散歩帳の日記：カレンダーと、その下に選んだ日の頁（はじめは今日。自動の行＋今日のこと＋去年の今日）。
  * 自動の行はドット文字、自分で書いた行は手書きの字（ゲームの記録と現実の記録が混ざって見えないように）
  */
 function diary(app) {
   const today = app.today();
-  const v = diaryView(app.state, app.ctx, today);
-  const hasPast = diaryDays(app.state).some((d) => d < today);
   const parts = [
     el('h3', { class: 'subhead' }, '散歩帳（日記）'),
     note('散歩道の天気と七十二候は毎日変わる（日本時間の朝4時に次の日）。見つけたもの・おぼえたことは主人公が書く。「今日のこと」は自由に書ける（この端末のセーブにだけ残る）'),
@@ -56,43 +54,42 @@ function diary(app) {
       el('input', { type: 'checkbox', checked: hideOwn, onchange: (ev) => { hideOwn = ev.target.checked; update(app, true); } }),
       '見せる用（自分で書いた「今日のこと」を隠す。スクショを人に見せるとき）'),
   ];
-  if (v) parts.push(pageCard(app, v, true));
-  if (hasPast) parts.push(...calendar(app, today));
+  parts.push(...calendar(app, today));
   parts.push(backupBox(app));
   return parts;
 }
 
 /**
- * 前の日の頁を探すカレンダー（40HzP の依頼「過去の日記は探しにくいから、カレンダー表示で好きな日付を探せるように」。2026-11-30）。
- * 月ごと（日曜はじまり）。日記のある日だけ押せて、押すとその日の頁がカレンダーの下に開く（もう一度押すと閉じる）。
- * 「‹」「›」で前後の月、選ぶ欄で日記のある月へ飛ぶ。日記のある日は「・」、今日のことを書いた日は「✎」（色だけに頼らない）。
- * 今日を押すと、上の今日の頁へ戻る
+ * 日記のカレンダー（40HzP の依頼「過去の日記は探しにくいから、カレンダー表示で好きな日付を探せるように」「今日の日記もカレンダーの中にまとめて」。2026-11-30）。
+ * 月ごと（日曜はじまり）。日記のある日だけ押せて、押すとその日の頁がカレンダーの下に開く。はじめは今日を選んでいて、今日の頁が開いている。
+ * 前の日をもう一度押すか「今日へ戻る」で今日の頁に戻る。「‹」「›」で前後の月、選ぶ欄で日記のある月へ飛ぶ。
+ * 日記のある日は「・」、今日のことを書いた日は「✎」、今日は二重の枠（色だけに頼らない）
  */
 function calendar(app, today) {
-  const month = calMonth || (picked || today).slice(0, 7);
+  if (picked === today) picked = null;
+  const day = picked || today; // 頁を開いている日
+  const month = calMonth || day.slice(0, 7);
   const cal = diaryMonth(app.state, month, today);
   const months = diaryMonths(app.state);
   if (!months.some((m) => m.month === month)) months.push({ month, title: cal.title, count: 0 });
   months.sort((a, b) => (a.month < b.month ? 1 : -1));
   const go = (m) => { if (m) { calMonth = m; update(app, true); } };
   const pick = (c) => {
-    if (c.today) { document.querySelector('.diary-page.today')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
-    picked = picked === c.day ? null : c.day;
+    picked = c.today || c.day === picked ? null : c.day;
     update(app, true);
-    if (picked) document.querySelector('.diary-page.picked')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    document.querySelector('.diary-page')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
   const select = el('select', { class: 'diary-cal-month', 'aria-label': '日記のある月', onchange: (ev) => go(ev.target.value) },
     months.map((m) => el('option', { value: m.month, selected: m.month === month }, `${m.title}（${m.count}日）`)));
   const cells = cal.weeks.flat().map((c) => {
     if (!c) return el('span', { class: 'diary-cal-day blank' });
     const written = c.written && !hideOwn;
-    const cls = ['diary-cal-day', c.has && 'has', written && 'written', c.today && 'today', c.day === picked && 'picked', c.future && 'future'].filter(Boolean).join(' ');
+    const cls = ['diary-cal-day', c.has && 'has', written && 'written', c.today && 'today', c.day === day && 'picked', c.future && 'future'].filter(Boolean).join(' ');
     const label = `${c.date}日${c.today ? '（今日）' : ''}${c.has ? (written ? '　今日のことを書いた日' : '　日記がある日') : '　日記なし'}`;
-    return el('button', { class: cls, disabled: !c.has, 'aria-pressed': c.day === picked ? 'true' : 'false', 'aria-label': label, onclick: () => pick(c) },
+    return el('button', { class: cls, disabled: !c.has, 'aria-pressed': c.day === day ? 'true' : 'false', 'aria-label': label, onclick: () => pick(c) },
       el('span', { class: 'n' }, c.date), el('span', { class: 'mark', 'aria-hidden': 'true' }, c.has ? (written ? '✎' : '・') : ''));
   });
   const out = [
-    el('h3', { class: 'subhead' }, '前の日の日記'),
     el('div', { class: 'diary-cal' },
       el('div', { class: 'diary-cal-head' },
         el('button', { class: 'diary-cal-nav', disabled: !cal.prev, onclick: () => go(cal.prev), 'aria-label': '前の月' }, '‹'),
@@ -101,11 +98,11 @@ function calendar(app, today) {
       el('div', { class: 'diary-cal-grid' },
         WEEK.map((w, i) => el('span', { class: 'diary-cal-week' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') }, w)),
         cells),
-      el('div', { class: 'diary-cal-legend muted' }, '・日記がある日　✎ 今日のことを書いた日　□ 今日。日付を押すと、その日の頁が開く')),
+      el('div', { class: 'diary-cal-legend muted' }, '・日記がある日　✎ 今日のことを書いた日　二重の枠が今日。日付を押すと、その日の頁が下に開く')),
   ];
-  const pv = picked && diaryView(app.state, app.ctx, picked);
-  if (pv) out.push(pageCard(app, pv, false));
-  else if (picked) picked = null; // 読み込み直しなどで頁が無くなった
+  const v = diaryView(app.state, app.ctx, day);
+  if (v) out.push(pageCard(app, v, !picked));
+  else if (picked) { picked = null; const tv = diaryView(app.state, app.ctx, today); if (tv) out.push(pageCard(app, tv, true)); } // 読み込み直しなどで頁が無くなった
   return out;
 }
 
@@ -147,14 +144,14 @@ function download(name, text, type) {
 }
 
 /**
- * 1日の頁（today：今日の頁。そうでなければカレンダーで選んだ前の日の頁で、年を付けて、閉じるボタンを付ける）。
+ * 1日の頁（today：今日の頁。そうでなければカレンダーで選んだ前の日の頁で、年を付けて、「今日へ戻る」を付ける）。
  * どちらも1年前の同じ日に頁があれば添える（今日は「去年の今日」、前の日は「去年のこの日」）
  */
 function pageCard(app, v, today) {
   const title = today ? v.title : `${v.day.slice(0, 4)}年${v.title}`;
   return el('div', { class: 'diary-page' + (today ? ' today' : ' picked') },
     el('div', { class: 'diary-head' }, el('b', {}, title), el('span', { class: 'diary-ko' }, `${v.ko.name}（${v.ko.reading}）`),
-      today ? null : el('button', { class: 'diary-close', onclick: () => { picked = null; update(app, true); } }, '閉じる')),
+      today ? el('span', { class: 'diary-today-tag' }, '今日') : el('button', { class: 'diary-close', onclick: () => { picked = null; calMonth = null; update(app, true); } }, '今日へ戻る')),
     el('ul', { class: 'diary-lines' }, v.lines.map((line) => el('li', { class: `diary-auto ${line.kind}` },
       line.solved ? el('button', { class: 'diary-redo', onclick: () => redo(app, line.solved), title: 'タップで解き直す' }, line.text, el('small', {}, '　解き直す')) : line.text))),
     textBox(app, v),
